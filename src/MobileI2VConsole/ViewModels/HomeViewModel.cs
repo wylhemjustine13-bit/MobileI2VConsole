@@ -37,6 +37,15 @@ public partial class HomeViewModel : ObservableObject
 
     public ObservableCollection<PromptTemplate> PromptTemplates { get; } = new();
 
+    public bool HasImagePreview => ImagePreview is not null;
+    public bool HasNoImagePreview => ImagePreview is null;
+
+    partial void OnImagePreviewChanged(ImageSource? value)
+    {
+        OnPropertyChanged(nameof(HasImagePreview));
+        OnPropertyChanged(nameof(HasNoImagePreview));
+    }
+
     public bool IsDownloadNeeded => !IsModelDownloaded;
 
     partial void OnIsModelDownloadedChanged(bool value) => OnPropertyChanged(nameof(IsDownloadNeeded));
@@ -46,7 +55,7 @@ public partial class HomeViewModel : ObservableObject
         _mediaPicker = mediaPicker;
         _fileService = fileService;
         _modelManager = modelManager;
-        LoadPromptTemplates();
+        _ = LoadPromptTemplatesAsync();
         _ = CheckAndExtractModelsAsync();
     }
 
@@ -58,29 +67,24 @@ public partial class HomeViewModel : ObservableObject
         }
     }
 
-    private void LoadPromptTemplates()
+    private async Task LoadPromptTemplatesAsync()
     {
         try
         {
-            // Try loading from embedded resource
-            var assembly = typeof(HomeViewModel).Assembly;
-            using var stream = FileSystem.OpenAppPackageFileAsync("PromptTemplates.json").Result;
-            if (stream != null)
+            using var stream = await FileSystem.OpenAppPackageFileAsync("PromptTemplates.json");
+            using var reader = new StreamReader(stream);
+            var json = await reader.ReadToEndAsync();
+            var templates = JsonSerializer.Deserialize<List<PromptTemplate>>(json);
+            if (templates is not null)
             {
-                using var reader = new StreamReader(stream);
-                var json = reader.ReadToEnd();
-                var templates = JsonSerializer.Deserialize<List<PromptTemplate>>(json);
-                if (templates != null)
-                {
-                    PromptTemplates.Clear();
-                    foreach (var t in templates)
-                        PromptTemplates.Add(t);
-                }
+                PromptTemplates.Clear();
+                foreach (var template in templates)
+                    PromptTemplates.Add(template);
             }
         }
-        catch(Exception ex)
+        catch
         {
-            // Fallback defaults
+            PromptTemplates.Clear();
             PromptTemplates.Add(new PromptTemplate { Name = "Gentle Motion", Prompt = "gentle motion, smooth and subtle movement", Icon = "🌊" });
             PromptTemplates.Add(new PromptTemplate { Name = "Cinematic Pan", Prompt = "cinematic panning shot, slow camera movement", Icon = "🎬" });
         }
