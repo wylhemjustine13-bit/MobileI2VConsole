@@ -76,7 +76,7 @@ jobs:
             echo "apksigner was not found."
             exit 1
           fi
-          "$APKSIGNER" verify --verbose --print-certs MobileI2VConsole-debug.apk
+          "$APKSIGNER" verify --min-sdk-version 26 --verbose --print-certs MobileI2VConsole-debug.apk
           ls -lh MobileI2VConsole-debug.apk
 
       - name: Upload APK
