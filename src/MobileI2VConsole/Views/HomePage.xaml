@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:MobileI2VConsole.ViewModels"
+             xmlns:models="clr-namespace:MobileI2VConsole.Models"
              x:Class="MobileI2VConsole.Views.HomePage"
              x:DataType="vm:HomeViewModel"
              Title="MobileI2V"
@@ -31,7 +32,7 @@
                 <Grid>
                     <Image Source="{Binding ImagePreview}"
                            Aspect="AspectFit"
-                           IsVisible="{Binding ImagePreview, Converter={x:Null}}" />
+                           IsVisible="{Binding HasImagePreview}" />
                     <Label Text="Tap to select an image"
                            HorizontalOptions="Center"
                            VerticalOptions="Center"
@@ -77,7 +78,7 @@
                             HeightRequest="50"
                             ItemsLayout="HorizontalList">
                 <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="vm:HomeViewModel">
+                    <DataTemplate x:DataType="models:PromptTemplate">
                         <Border StrokeShape="RoundRectangle 20"
                                 Stroke="#4A90D9"
                                 StrokeThickness="1"
