@@ -40,10 +40,27 @@ jobs:
       - name: Restore
         run: dotnet restore src/MobileI2VConsole/MobileI2VConsole.csproj
 
-      - name: Build debug APK
-        run: dotnet publish src/MobileI2VConsole/MobileI2VConsole.csproj -f net10.0-android -c Debug -p:AndroidPackageFormat=apk
+      - name: Create temporary APK signing key
+        shell: bash
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/mobilei2v-debug.keystore" \
+            -storepass mobilei2v-build -keypass mobilei2v-build \
+            -alias mobilei2v -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=MobileI2V Build"
 
-      - name: Prepare APK artifact
+      - name: Build signed debug APK
+        run: >
+          dotnet publish src/MobileI2VConsole/MobileI2VConsole.csproj
+          -f net10.0-android -c Debug
+          -p:AndroidPackageFormat=apk
+          -p:AndroidKeyStore=true
+          -p:AndroidSigningKeyStore="$RUNNER_TEMP/mobilei2v-debug.keystore"
+          -p:AndroidSigningKeyAlias=mobilei2v
+          -p:AndroidSigningKeyPass=mobilei2v-build
+          -p:AndroidSigningStorePass=mobilei2v-build
+
+      - name: Prepare and verify APK artifact
         shell: bash
         run: |
           set -euo pipefail
@@ -54,6 +71,12 @@ jobs:
             exit 1
           fi
           cp "$APK" MobileI2VConsole-debug.apk
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "apksigner was not found."
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose --print-certs MobileI2VConsole-debug.apk
           ls -lh MobileI2VConsole-debug.apk
 
       - name: Upload APK
